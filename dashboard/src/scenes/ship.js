@@ -105,19 +105,14 @@ export function createShip(renderer) {
       camera.aspect=w/h;
       camera.updateProjectionMatrix();
     },
-    update({time,risk,intensity,color,pointer,still,push,bank,steer,approach,turn,cx,cy}){
-      const bob=still?0:Math.sin(time*.97);
+    update({time,risk,intensity,color,pointer,still,push,bank,steer,turn,x,y,size}){
       const sway=still?0:Math.sin(time*.68);
-      const span=Math.min(width,height);
       const thrust=.42+.45*risk+.49*push+.32*Math.abs(turn);
-      const entry=width>1000 ? approach : 0;
-      const x=cx-span*(.193-.064*risk-.058*steer-.118*push+.045*bank-.059*pointer.x+.009*sway+.17*entry);
-      const y=cy+span*(.23-.052*risk-.047*steer-.076*push-.05*bank-.062*pointer.y+.012*bob+.082*entry);
       const unit=2*camera.position.z*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/height;
       ship.position.set((x-width/2)*unit,(height/2-y)*unit,0);
       ship.rotation.set(.51+.1*push+pointer.y*.24,-.69+.19*steer-.41*bank+pointer.x*.25,
         .11+.045*sway+.38*bank+.24*turn-.16*steer,'ZXY');
-      ship.scale.setScalar(unit*span*.063*(1-.25*push-.1*steer));
+      ship.scale.setScalar(unit*size);
       ship.scale.z*=1+.15*THREE.MathUtils.smoothstep(risk,.885,1);
       hull.color.copy(white).lerp(red,THREE.MathUtils.smoothstep(risk,.85,1));
       const flicker=still?1:.92+.08*Math.sin(time*16);

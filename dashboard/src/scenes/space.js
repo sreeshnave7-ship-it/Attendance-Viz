@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import fragmentShader from '../shaders/hero.frag?raw';
-import { sceneParams, beacon, signalColors } from './mapping.js';
+import { sceneParams, flightPosition, projection, beacon, signalColors } from './mapping.js';
 import { createShip } from './ship.js';
 
 const words = {
@@ -57,7 +57,7 @@ export function createSpace(container) {
   const camera = new THREE.OrthographicCamera(-1,1,1,-1,0,10);
   camera.position.z=1;
   const uniforms = {
-    time:{value:0}, resolution:{value:new THREE.Vector2()}, centre:{value:new THREE.Vector2()},
+    time:{value:0}, stacked:{value:0}, resolution:{value:new THREE.Vector2()}, centre:{value:new THREE.Vector2()},
     radius:{value:.1}, turbulence:{value:.2}, spin:{value:0}, grade:{value:new THREE.Vector3()},
     parallax:{value:new THREE.Vector2()}, push:{value:0}, noiseMap:{value:noiseTexture()}
   };
@@ -67,13 +67,31 @@ export function createSpace(container) {
   });
   const geometry = new THREE.PlaneGeometry(2,2);
   scene.add(new THREE.Mesh(geometry,material));
-  let width,height;
+  const header=document.querySelector('header');
+  const ruler=document.getElementById('simulation');
+  const metrics=document.getElementById('metrics');
+  let width,height,frameY,frameSize,compact;
   function resize(){
-    width=Math.max(1,container.clientWidth);
-    height=Math.max(1,container.clientHeight);
-    renderer.setSize(width,height,false);
-    renderer.getDrawingBufferSize(uniforms.resolution.value);
-    ship.resize(width,height);
+    const w=Math.max(1,container.clientWidth), h=Math.max(1,container.clientHeight);
+    if(w!==width||h!==height){
+      width=w; height=h;
+      renderer.setSize(w,h,false);
+      renderer.getDrawingBufferSize(uniforms.resolution.value);
+      ship.resize(w,h);
+    }
+
+    // offsetTop ignores the HUD's animated entrance transforms. Keep the
+    // optical axis locked between the header (mobile stats) and the ruler.
+    compact=w<=900;
+    uniforms.stacked.value=Number(compact);
+    const mainY=ruler.parentElement.offsetTop;
+    const top=compact ? Math.max(.34*h, mainY+metrics.parentElement.offsetTop+
+      metrics.offsetTop+metrics.offsetHeight) : header.offsetHeight;
+    const bottom=ruler.hidden ? (compact ? .69 : .78)*h :
+      Math.min(h-12,mainY+ruler.offsetTop);
+    const available=Math.max(120,bottom-top);
+    frameY=top+available*.5;
+    frameSize=Math.min(available*(compact ? .96 : .86),w*(compact ? .92 : .37),h*.61);
   }
   resize();
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -83,7 +101,7 @@ export function createSpace(container) {
   }
   window.addEventListener('pointermove',move,{passive:true});
 
-  let state, target, distance, speed, scale, simulation=0, steer=0;
+  let state, target, travel, destination, speed, scale, simulation=0, steer=0;
   let preflight=false, departing=false;
   let signalTime=0, launchStart=-Infinity, raf=0, last=performance.now();
   function setState(model, n=0, setup=false){
@@ -93,8 +111,9 @@ export function createSpace(container) {
     target=sceneParams(metrics);
     grade.fromArray(target.gradeColor);
     simulation=Math.tanh(n/24);
-    if(distance===undefined){
-      distance=target.shipDistance;
+    destination=flightPosition(target.shipDistance,n);
+    if(travel===undefined){
+      travel=destination;
       speed=target.diskSpeed;
       scale=target.timeScale;
       uniforms.turbulence.value=target.turbulence;
@@ -111,7 +130,8 @@ export function createSpace(container) {
     const dt=Math.min((now-last)/1000,.25);
     last=now;
     const ease=still ? 1 : 1-Math.exp(-dt*2.45);
-    distance+=(target.shipDistance-distance)*ease;
+    // Smooth the path itself, so camera zoom and hull never race each other.
+    travel+=(destination-travel)*(still ? 1 : 1-Math.exp(-dt*3.6));
     speed+=(target.diskSpeed-speed)*ease;
     scale+=(target.timeScale-scale)*ease;
     uniforms.turbulence.value+=(target.turbulence-uniforms.turbulence.value)*ease;
@@ -128,23 +148,30 @@ export function createSpace(container) {
     const push=Math.sin(Math.PI*t)**2;
     const bank=Math.sin(2*Math.PI*t)*push;
     const intensity=beacon(signalTime,state,still);
-    const portrait=width/height<.93;
-    const risk=(12-distance)/10.8;
     const approach=preflight ? 1 : departing ? 1-THREE.MathUtils.smoothstep(t,0,.65) : 0;
-    const zoom=1+.24*push+.12*steer;
-    const apparent=Math.min(.225,.35/(11.8-10.24*risk));
-    const radius=THREE.MathUtils.lerp(apparent,Math.max(.094,apparent),approach)
-      *zoom*Math.min(1,width/height*1.40);
-    const cx=width*(portrait ? .5 : .509)+height*(pointer.x*.028+bank*.043+.016*steer);
-    const cy=height*((portrait ? .526 : .428)-pointer.y*.022-.037*push-.018*steer);
+    const view=projection(travel);
+    const span=frameSize*(1+.074*push);
+    const radius=span*THREE.MathUtils.lerp(view.radius,Math.max(.175,view.radius),approach);
+    const cx=width*.5;
+    const cy=THREE.MathUtils.lerp(frameY,height*.5,approach);
     const res=uniforms.resolution.value;
-    uniforms.centre.value.set(cx/width*res.x,(1-cy/height)*res.y);
-    uniforms.radius.value=radius;
+    uniforms.centre.value.set(.5*res.x,(1-cy/height)*res.y);
+    uniforms.radius.value=radius/height;
     uniforms.parallax.value.set(.04*pointer.x+.068*bank+.023*steer,.035*pointer.y-.045*push);
     uniforms.push.value=push;
-    label.style.transform='translate3d('+Math.min(width-112,cx+radius*height*.58+30)+'px,'+
-      (cy+radius*height*.815+22)+'px,0)';
-    ship.update({time:signalTime,risk,intensity,color:signalColors[state],pointer,still,push,bank,steer,approach,turn:still?0:simulation-steer,cx,cy});
+    label.style.transform='translate3d('+(cx+radius*.58+30)+'px,'+(cy+radius*.815+22)+'px,0)';
+
+    // Bank around the optical axis. Pointer and idle motion only affect
+    // the angle, preserving the clearance indicated by the signal.
+    const angle=.57+.20*travel+.145*steer+.16*bank+.08*pointer.y+.05*pointer.x+
+      (still?0:Math.sin(signalTime*.57)*.034);
+    const separation=span*THREE.MathUtils.lerp(view.separation,compact ? .47 : .65,approach);
+    ship.update({
+      time:signalTime,risk:travel,intensity,color:signalColors[state],pointer,
+      still,push,bank,steer,turn:still?0:simulation-steer,
+      x:cx-separation*Math.cos(angle), y:cy+separation*Math.sin(angle),
+      size:span*view.shipScale*(1-.12*push)
+    });
     const screen=ship.screenPosition();
     overlay.style.setProperty('--signal-strength',intensity);
     overlay.style.setProperty('--spill-x',(screen.x*.5+.5)*width+'px');
@@ -163,7 +190,7 @@ export function createSpace(container) {
     }
   }
   const sizeObserver=new ResizeObserver(()=>{resize();visibility();});
-  sizeObserver.observe(container);
+  for(const el of [container,header,ruler,metrics,ruler.parentElement])sizeObserver.observe(el);
   document.addEventListener('visibilitychange',visibility);
   motion.addEventListener('change',visibility);
   return {

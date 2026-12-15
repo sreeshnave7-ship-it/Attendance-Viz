@@ -9,7 +9,6 @@ export function sceneParams(model = {}) {
   const needed = Math.max(0, Number(m.mustAttend ?? m.needed ?? 0));
   const ratio = remaining == null ? null : remaining <= 0 ? (needed > 0 ? 1 : 0) : clamp(needed / remaining);
   const skips = Math.max(0, Number(m.bunksLeft ?? m.skips ?? 3));
-  const pct = Number.isFinite(m.pct) ? m.pct : null;
   switch (state) {
     case 'safe': return { shipDistance: lerp(8, 12, clamp((skips - 3) / 20)), gradeColor: [0.12, 0.72, 0.58], turbulence: 0.28, diskSpeed: 0.55, timeScale: 1 };
     case 'borderline': return { shipDistance: lerp(5, 7, clamp(skips / 2)), gradeColor: [1, 0.58, 0.18], turbulence: 0.46, diskSpeed: 0.7, timeScale: 1 };
@@ -17,6 +16,35 @@ export function sceneParams(model = {}) {
     case 'doomed': { const depth = remaining == null ? 0.5 : clamp((needed - remaining) / Math.max(needed, 1)); return { shipDistance: lerp(2, 1.2, depth), gradeColor: [0.69, 0.06, 0.24], turbulence: 0.92, diskSpeed: 0.7, timeScale: 0.35 }; }
     default: return { shipDistance: 12, gradeColor: [0.12, 0.72, 0.58], turbulence: 0.2, diskSpeed: 0.5, timeScale: 1 };
   }
+}
+
+// Reserve a separate part of the projected path for each signal. A long
+// simulation can use the rest of its band but cannot override the verdict.
+export function flightPosition(distance, simulation = 0) {
+  const steer = simulation / (24 + Math.abs(simulation));
+  let low, high, progress;
+  if (distance >= 8) {
+    low = 0; high = .23; progress = (12 - distance) / 4;
+  } else if (distance >= 5) {
+    low = .245; high = .40; progress = (7 - distance) / 2;
+  } else if (distance >= 2.5) {
+    low = .415; high = .68; progress = (4.5 - distance) / 2;
+  } else {
+    low = .84; high = 1; progress = (2 - distance) / .8;
+  }
+  return lerp(low, high, .22 + .56 * clamp(progress) + .22 * steer);
+}
+
+// Distances are fractions of the usable frame. Use the same eased value for
+// the projected horizon and the ship, including the crossing between states.
+export function projection(travel) {
+  const crossing = clamp((travel - .68) / .16);
+  const inside = clamp((travel - .84) / .16);
+  return {
+    radius: .083 + .174 * travel + .038 * crossing,
+    separation: .57 - .34 * travel - .1 * crossing - .036 * inside,
+    shipScale: .069 - .009 * travel - .014 * crossing
+  };
 }
 
 /** Signal brightness in [0,1]. Time is in seconds; reduced motion is steady. */

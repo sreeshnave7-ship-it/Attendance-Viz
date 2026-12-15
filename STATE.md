@@ -26,3 +26,9 @@ Manual-entry, shareable attendance dashboard with one spacecraft and black hole.
 - [x] Launch from the input dialog with foreground banking, camera motion and layered parallax. Signed simulation changes steer the craft even within one state.
 - [x] Reviewed WebGL screenshots in Chrome for Testing on desktop and at 390px. Checked keyboard and button submission, slider travel, reset and edit/cancel. Reduced motion skips the camera flight.
 - The preview query selects a visual state only. Entered data still controls attendance totals.
+
+## Orbit framing
+- [x] Center the optical axis in the available scene above the simulator. Stack the UI through 900px to keep the flight panel clear.
+- [x] Share one projected approach between ship and horizon. The ship clears the rim while recovery is possible and crosses it when the estimate rules recovery out.
+- [x] Render foreground disk crossings, adjust the inclination and beaming, and filter gas detail by the pixel footprint.
+- Verified all four previews in Chrome for Testing, including low-quality phone and tablet layouts, and exercised the live simulation through an event-horizon crossing. 16 unit tests and the production build passed. No hardware FPS measurement.
