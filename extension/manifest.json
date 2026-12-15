@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Attendance Viz",
+  "version": "0.2.0",
+  "description": "Reads your own attendance data from the CUE portal and shows how safe you are.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://cue.christuniversity.in/*"],
+  "action": { "default_popup": "popup.html" },
+  "content_scripts": [
+    {
+      "matches": ["https://cue.christuniversity.in/*"],
+      "js": ["hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://cue.christuniversity.in/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "attendance-viz@local",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  }
+}

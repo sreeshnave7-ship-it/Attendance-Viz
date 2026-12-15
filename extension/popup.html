@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { font: 13px system-ui, sans-serif; background: #0e1116; color: #e6edf3; margin: 0; padding: 14px; min-width: 480px; }
+  h1 { font-size: 15px; margin: 0 0 8px; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #222a35; font-variant-numeric: tabular-nums; }
+  th { color: #8b98a8; font-weight: 500; }
+  .safe { color: #3fb950; } .warn { color: #d29922; } .bad { color: #f85149; }
+  .dim { color: #8b98a8; font-size: 12px; margin-top: 2px; }
+  label { display: inline-block; margin: 4px 12px 4px 0; }
+  input { width: 56px; background: #161b22; color: inherit; border: 1px solid #30363d; border-radius: 6px; padding: 3px 6px; }
+  button { background: #161b22; color: inherit; border: 1px solid #30363d; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  .big { font-size: 15px; margin-top: 8px; }
+</style>
+<h1>Attendance check (v0.2, for verifying numbers)</h1>
+<label>Threshold % <input id="thr" type="number" value="75" min="1" max="99"></label>
+<button id="clr">Clear saved data</button>
+<div id="out"></div>
+<script src="popup.js"></script>
