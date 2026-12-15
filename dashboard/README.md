@@ -1,4 +1,4 @@
-# Am I Cooked?
+# Attendance.
 
 A local-first, visual attendance dashboard. Enter attendance and credited hours to see your trajectory and explore hypothetical upcoming classes.
 

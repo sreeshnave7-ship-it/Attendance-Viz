@@ -1,4 +1,4 @@
-# SPEC: "Am I Cooked?" dashboard
+# SPEC: "Attendance." dashboard
 
 One question: **how safe or cooked am I?** The logic is ~10 lines. Everything else is spectacle. No data entry, no extra features.
 

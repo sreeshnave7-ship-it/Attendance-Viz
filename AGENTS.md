@@ -1,7 +1,9 @@
 # AGENTS.md: rules for every task
 
+DATA NOTE: This app is manual-input only (no portal, no extension, no storage adapter). Ignore extension/ and DATA_CONTRACT sections 1 and 5. Inputs: held, attended, cocurricular, medical, semesterTotal, requiredPct. counted attended = attended + cocurricular + medical; remaining = semesterTotal - held. The formulas in DATA_CONTRACT section 3 still apply.
+
 ## Project
-Visual-first attendance dashboard ("Am I Cooked?"). Data comes from a browser extension in `extension/` (DONE, do not edit unless a task says so). You build `dashboard/`.
+Visual-first attendance dashboard ("Attendance."). Data comes from a browser extension in `extension/` (DONE, do not edit unless a task says so). You build `dashboard/`.
 Spec: `docs/SPEC.md`. Data shapes and formulas: `docs/DATA_CONTRACT.md`. Progress: `STATE.md`.
 
 ## Stack (fixed)

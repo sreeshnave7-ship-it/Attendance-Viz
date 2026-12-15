@@ -1,4 +1,4 @@
-# Product direction: Am I Cooked?
+# Product direction: Attendance.
 
 A shareable, static, visual-first attendance dashboard. Users enter classes held, classes attended, credited co-curricular and medical hours, an estimated semester total (default 430), and a required percentage (default 75). Data stays in browser local storage. No account, portal integration, extension setup, or course breakdown is required.
 

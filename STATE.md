@@ -44,3 +44,6 @@ Manual-entry, shareable attendance dashboard with one spacecraft and black hole.
 - [x] Fade the projected gas disk and its halo just past the lensed spiral. Preserve the rim and background nebula.
 - Chrome verified 400/420 to 420/420 at 75% with 430 total. The ship moved from 262 to 301 px from centre at 1440×900 and from 133 to 153 px at 390×844 with reduced motion. Both stayed All clear. Local screenshots are in dashboard/shots/orbit-*.png.
 - Regression tests check every attendance increment in that range, the editable threshold and counted credits.
+
+## Dashboard name
+- [x] Renamed the dashboard to “Attendance.” in the header, browser title, accessible home link and project documentation. The private npm package uses `attendance`. Saved attendance data keeps its existing storage key.
