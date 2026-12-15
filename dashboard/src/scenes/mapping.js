@@ -18,32 +18,47 @@ export function sceneParams(model = {}) {
   }
 }
 
-// Reserve a separate part of the projected path for each signal. A long
-// simulation can use the rest of its band but cannot override the verdict.
-export function flightPosition(distance, simulation = 0) {
-  const steer = simulation / (24 + Math.abs(simulation));
-  let low, high, progress;
-  if (distance >= 8) {
-    low = 0; high = .23; progress = (12 - distance) / 4;
-  } else if (distance >= 5) {
-    low = .245; high = .40; progress = (7 - distance) / 2;
-  } else if (distance >= 2.5) {
-    low = .415; high = .68; progress = (4.5 - distance) / 2;
-  } else {
-    low = .84; high = 1; progress = (2 - distance) / .8;
+// The app's calculated verdict is authoritative. Demo URLs may preview the
+// background before entry, but must never replace the user's flight signal.
+export function flightSignal(model) {
+  if (!model || model.state === 'empty') return 'empty';
+  if (model.needed > 0) {
+    return model.remaining != null && model.needed > model.remaining ? 'doomed' : 'cooked';
   }
-  return lerp(low, high, .22 + .56 * clamp(progress) + .22 * steer);
+  return model.skips >= 3 ? 'safe' : 'borderline';
 }
 
-// Distances are fractions of the usable frame. Use the same eased value for
-// the projected horizon and the ship, including the crossing between states.
+export const signalWords = {
+  safe: 'ALL CLEAR',
+  borderline: 'CLOSE TO THE LINE',
+  cooked: 'RECOVERY POSSIBLE',
+  doomed: 'PAST THE HORIZON',
+  empty: 'AWAITING FLIGHT DATA'
+};
+
+// The ruler controls radial travel, not just yaw. Leave room on both sides
+// of Now even when attendance is already at an extreme.
+export function flightPosition(distance, simulation = 0, range = 30) {
+  const inside = distance < 2.5;
+  const rest = inside ? lerp(.882,.945,clamp((2-distance)/.8))
+    : lerp(.19,.49,clamp((12-distance)/9.5));
+  const limit = simulation < 0 ? (inside ? .84 : 0) : (inside ? 1 : .68);
+  const amount = Math.abs(simulation)/Math.max(1,range);
+  // Keep the first steps noticeable and reserve a short tail for the
+  // precise input when it extends beyond the ruler.
+  const progress = amount <= 1 ? .89 * (1.45*amount-.45*amount*amount)
+    : 1-.11/amount;
+  return lerp(rest,limit,progress);
+}
+
 export function projection(travel) {
-  const crossing = clamp((travel - .68) / .16);
-  const inside = clamp((travel - .84) / .16);
+  // Interpolate through the rim only while the verdict itself changes.
+  const crossing = clamp((travel-.68)/.16);
+  const inside = clamp((travel-.84)/.16);
   return {
-    radius: .083 + .174 * travel + .038 * crossing,
-    separation: .57 - .34 * travel - .1 * crossing - .036 * inside,
-    shipScale: .069 - .009 * travel - .014 * crossing
+    radius: .083 + .174*travel + .038*crossing,
+    separation: .665 - .325*clamp(travel/.68) - .15*crossing - .15*inside,
+    shipScale: .069 - .009*travel - .014*crossing
   };
 }
 
@@ -62,4 +77,4 @@ export function beacon(t, state, reducedMotion = false) {
   }
   const p = phase(2); return .25 + .75 * Math.pow(Math.max(0, Math.cos(p * Math.PI)), 8);
 }
-export const signalColors = { safe: '#3dff9a', borderline: '#ffb347', cooked: '#ff3b4e', danger: '#ff3b4e', doomed: '#b3002d', empty: '#3dff9a' };
+export const signalColors = { safe: '#3dff9a', borderline: '#ffb347', cooked: '#ff9952', doomed: '#ff375f', empty: '#c084fc' };

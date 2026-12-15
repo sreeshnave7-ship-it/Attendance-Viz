@@ -25,10 +25,16 @@ Manual-entry, shareable attendance dashboard with one spacecraft and black hole.
 - [x] Interpolate curved rays at the disk plane, filter fine detail and animate orbiting gas.
 - [x] Launch from the input dialog with foreground banking, camera motion and layered parallax. Signed simulation changes steer the craft even within one state.
 - [x] Reviewed WebGL screenshots in Chrome for Testing on desktop and at 390px. Checked keyboard and button submission, slider travel, reset and edit/cancel. Reduced motion skips the camera flight.
-- The preview query selects a visual state only. Entered data still controls attendance totals.
+- Demo URLs preview the scene before data entry only. The signal, ship and scene follow calculated attendance once entered.
 
 ## Orbit framing
 - [x] Center the optical axis in the available scene above the simulator. Stack the UI through 900px to keep the flight panel clear.
 - [x] Share one projected approach between ship and horizon. The ship clears the rim while recovery is possible and crosses it when the estimate rules recovery out.
 - [x] Render foreground disk crossings, adjust the inclination and beaming, and filter gas detail by the pixel footprint.
 - Verified all four previews in Chrome for Testing, including low-quality phone and tablet layouts, and exercised the live simulation through an event-horizon crossing. 16 unit tests and the production build passed. No hardware FPS measurement.
+
+## Final flight
+- [x] Increase radial travel for both directions on the ruler and keep the projected path responsive within each signal.
+- [x] Show orange Recovery possible at equality. Red Past the horizon requires strictly more classes needed than remain.
+- Chrome verified the cutoff on a demo=doomed URL with 75 attended of 158, a semester total of 432 and a 75% threshold. Skipping 25 gives 249 needed of 249 remaining. Skipping 26 gives 252 needed of 248 remaining.
+- 18 tests and production build passed. Local motion capture in dashboard/shots/final-flight.webp.

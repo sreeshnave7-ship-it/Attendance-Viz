@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { sceneParams, flightPosition, projection } from './mapping.js';
+import { calculate } from '../data/model.js';
+import { sceneParams, flightPosition, projection, flightSignal, signalWords, beacon } from './mapping.js';
 describe('scene mapping', () => {
   it('maps the safe and borderline endpoints', () => {
     expect(sceneParams({state:'safe',skips:3}).shipDistance).toBe(8);
@@ -23,7 +24,6 @@ describe('scene mapping', () => {
   });
 });
 
-import { beacon } from './mapping.js';
 describe('beacon timing', () => {
   it('provides steady light with reduced motion', () => { for (const s of ['safe','borderline','cooked','doomed']) expect(beacon(1.37,s,true)).toBe(1); });
   it('uses two separated amber flashes', () => { expect(beacon(.05,'borderline')).toBe(1); expect(beacon(.22,'borderline')).toBeLessThan(.2); expect(beacon(.38,'borderline')).toBe(1); });
@@ -54,6 +54,28 @@ describe('flight projection', () => {
       const separation = n => projection(flightPosition(d,n)).separation;
       expect(separation(-30)).toBeGreaterThan(separation(0));
       expect(separation(0)).toBeGreaterThan(separation(30));
+    }
+  });
+});
+
+describe('final flight signal and movement', () => {
+  const data = {held:158, attended:75, medical:0, cocurricular:0, semesterTotal:430, threshold:75};
+  it('reserves the lost signal for a strict shortfall, including at the exact limit', () => {
+    const limit = {...data, semesterTotal:432};
+    const lastChance = calculate(limit,25);
+    expect(lastChance.needed).toBe(lastChance.remaining);
+    expect(signalWords[flightSignal(lastChance)]).toBe('RECOVERY POSSIBLE');
+    expect(signalWords[flightSignal(calculate(limit,26))]).toBe('PAST THE HORIZON');
+    expect(flightSignal(calculate({...data, attended:120}))).toBe('borderline');
+    expect(flightSignal(calculate({...data, attended:121}))).toBe('safe');
+    expect(flightSignal({...lastChance,remaining:null})).toBe('cooked');
+  });
+  it('moves visibly on either side of Now even when the verdict stays the same', () => {
+    for (const d of [12,6,3.5,1.2]) {
+      const at = n => projection(flightPosition(d,n)).separation;
+      const minimum = d < 2.5 ? .03 : .065;
+      expect(at(-30)-at(0)).toBeGreaterThan(minimum);
+      expect(at(0)-at(30)).toBeGreaterThan(minimum);
     }
   });
 });

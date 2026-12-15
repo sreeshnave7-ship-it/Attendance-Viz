@@ -1,13 +1,8 @@
 import * as THREE from 'three';
 import fragmentShader from '../shaders/hero.frag?raw';
-import { sceneParams, flightPosition, projection, beacon, signalColors } from './mapping.js';
+import { sceneParams, flightPosition, projection, beacon, signalColors, flightSignal, signalWords } from './mapping.js';
 import { createShip } from './ship.js';
 
-const words = {
-  safe: 'SIGNAL GREEN / ALL CLEAR', borderline: 'SIGNAL AMBER / DRIFTING',
-  cooked: 'SIGNAL RED / CRITICAL', doomed: 'SIGNAL LOST / PAST THE HORIZON',
-  empty: 'AWAITING FLIGHT DATA',
-};
 const previews = {
   safe: {state:'safe', skips:24}, borderline: {state:'borderline', skips:1},
   cooked: {state:'cooked', needed:174, remaining:272},
@@ -33,21 +28,29 @@ export function createSpace(container) {
   const low = query.get('q') === 'low';
   document.documentElement.dataset.quality = low ? 'low' : 'high';
   const demo = query.get('demo');
+  const overlay = document.createElement('div');
+  overlay.className = 'signal-overlay';
+  overlay.innerHTML = '<div class="signal-spill"></div><div class="signal-frame"></div><div class="signal-word"></div>';
+  document.querySelector('.shell').appendChild(overlay);
+  const word=overlay.lastElementChild;
+  word.setAttribute('role','status');
+  function showSignal(model){
+    const signal=flightSignal(model);
+    document.documentElement.style.setProperty('--status',signalColors[signal]);
+    if(word.textContent!==signalWords[signal])word.textContent=signalWords[signal];
+    return signal;
+  }
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   } catch {
     container.classList.add('fallback');
-    return { setState() {}, launch() {}, dispose() {} };
+    return { setState:showSignal, launch() {}, dispose(){overlay.remove();} };
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio,low ? 1 : 1.5));
   renderer.domElement.className='flight-canvas';
   container.replaceChildren(renderer.domElement);
   const ship = createShip(renderer);
-  const overlay = document.createElement('div');
-  overlay.className = 'signal-overlay';
-  overlay.innerHTML = '<div class="signal-spill"></div><div class="signal-frame"></div><div class="signal-word"></div>';
-  document.querySelector('.shell').appendChild(overlay);
   const label=document.createElement('div');
   label.className='rim-label';
   label.textContent='EVENT HORIZON';
@@ -106,12 +109,18 @@ export function createSpace(container) {
   let signalTime=0, launchStart=-Infinity, raf=0, last=performance.now();
   function setState(model, n=0, setup=false){
     preflight=setup;
-    const metrics=Object.hasOwn(previews,demo) ? previews[demo] : model;
-    state=metrics.state==='danger'?'cooked':metrics.state;
+    state=showSignal(model);
+    const metrics=setup && Object.hasOwn(previews,demo) ? previews[demo] : {...model,state};
     target=sceneParams(metrics);
     grade.fromArray(target.gradeColor);
+    const range=Math.min(30,(model.remaining ?? 30)+Math.abs(n));
     simulation=Math.tanh(n/24);
-    destination=flightPosition(target.shipDistance,n);
+    // Once inside, attending reduces needed and remaining equally. Using
+    // their ratio there would pull the ship inward while attending.
+    const distance=state==='doomed'
+      ? 2-.8*Math.tanh((model.needed-model.remaining)/90)
+      : target.shipDistance;
+    destination=flightPosition(distance,n,range);
     if(travel===undefined){
       travel=destination;
       speed=target.diskSpeed;
@@ -119,8 +128,6 @@ export function createSpace(container) {
       uniforms.turbulence.value=target.turbulence;
       uniforms.grade.value.copy(grade);
     }
-    document.documentElement.style.setProperty('--status',signalColors[state]);
-    overlay.lastElementChild.textContent=words[state];
     visibility();
   }
   function frame(now){
@@ -131,7 +138,7 @@ export function createSpace(container) {
     last=now;
     const ease=still ? 1 : 1-Math.exp(-dt*2.45);
     // Smooth the path itself, so camera zoom and hull never race each other.
-    travel+=(destination-travel)*(still ? 1 : 1-Math.exp(-dt*3.6));
+    travel+=(destination-travel)*(still ? 1 : 1-Math.exp(-dt*6.4));
     speed+=(target.diskSpeed-speed)*ease;
     scale+=(target.timeScale-scale)*ease;
     uniforms.turbulence.value+=(target.turbulence-uniforms.turbulence.value)*ease;
@@ -163,8 +170,8 @@ export function createSpace(container) {
 
     // Bank around the optical axis. Pointer and idle motion only affect
     // the angle, preserving the clearance indicated by the signal.
-    const angle=.57+.20*travel+.145*steer+.16*bank+.08*pointer.y+.05*pointer.x+
-      (still?0:Math.sin(signalTime*.57)*.034);
+    const angle=.625+.075*travel+.13*bank+.035*pointer.y+.025*pointer.x+
+      (still?0:Math.sin(signalTime*.57)*.014);
     const separation=span*THREE.MathUtils.lerp(view.separation,compact ? .47 : .65,approach);
     ship.update({
       time:signalTime,risk:travel,intensity,color:signalColors[state],pointer,
