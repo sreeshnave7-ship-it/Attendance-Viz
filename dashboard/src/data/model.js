@@ -12,10 +12,10 @@ export function validate(d) {
 export function calculate(d, simulation = 0) {
   const held = +d.held + Math.abs(simulation), attended = +d.attended + +d.cocurricular + +d.medical + Math.max(0, -simulation);
   const remaining = Math.max(0, +d.semesterTotal - held), threshold = +d.threshold / 100;
-  if (!held) return { held, attended, remaining, pct: 0, state: 'empty', skips: 0, needed: 0 };
+  if (!held) return { held, attended, remaining, threshold, pct: 0, state: 'empty', skips: 0, needed: 0 };
   const pct = attended / held;
   const skips = Math.floor(attended / threshold - held + 1e-9);
   const needed = skips >= 0 ? 0 : Math.ceil((threshold * held - attended) / (1 - threshold) - 1e-9);
   const state = skips >= 0 ? (skips >= 3 ? 'safe' : 'borderline') : needed > remaining ? 'doomed' : 'danger';
-  return { held, attended, remaining, pct, skips: Math.max(0, skips), needed, state };
+  return { held, attended, remaining, threshold, pct, skips: Math.max(0, skips), needed, state };
 }

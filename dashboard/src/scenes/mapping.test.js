@@ -3,11 +3,32 @@ import { calculate } from '../data/model.js';
 import { sceneParams, flightPosition, projection, flightSignal, signalWords, beacon } from './mapping.js';
 describe('scene mapping', () => {
   it('maps the safe and borderline endpoints', () => {
-    expect(sceneParams({state:'safe',skips:3}).shipDistance).toBe(8);
-    expect(sceneParams({state:'safe',skips:23}).shipDistance).toBe(12);
+    expect(sceneParams({state:'safe',pct:.75,threshold:.75}).shipDistance).toBe(8);
+    expect(sceneParams({state:'safe',pct:1,threshold:.75}).shipDistance).toBe(12);
     expect(sceneParams({state:'borderline',skips:0}).shipDistance).toBe(5);
     expect(sceneParams({state:'borderline',skips:2}).shipDistance).toBe(7);
   });
+  it('moves outward on each additional attendance credit through 420/420', () => {
+    const record = {held:420, semesterTotal:430, threshold:75, medical:0, cocurricular:0};
+    const path = Array.from({length:21}, (_,i) => {
+      const metric = calculate({...record, attended:400+i});
+      return projection(flightPosition(sceneParams(metric).shipDistance));
+    });
+    for (let i=1; i<path.length; i++) {
+      expect(path[i].separation).toBeGreaterThan(path[i-1].separation);
+      expect(path[i].radius).toBeLessThan(path[i-1].radius);
+    }
+    expect(path.at(-1).separation-path[0].separation).toBeGreaterThan(.07);
+  });
+
+  it('uses the chosen requirement and gives identical rates identical safe orbits', () => {
+    const record = {held:420, attended:400, semesterTotal:430, threshold:75, medical:0, cocurricular:0};
+    const distance = overrides => sceneParams(calculate({...record,...overrides})).shipDistance;
+    expect(distance({held:210, attended:200})).toBeCloseTo(distance({}));
+    expect(distance({threshold:90})).toBeLessThan(distance({}));
+    expect(distance({medical:1})).toBeGreaterThan(distance({}));
+  });
+
   it('moves inward as recovery uses remaining classes', () => {
     expect(sceneParams({state:'cooked',mustAttend:0,remaining:100}).shipDistance).toBe(4.5);
     expect(sceneParams({state:'danger',needed:100,remaining:100}).shipDistance).toBe(2.5);

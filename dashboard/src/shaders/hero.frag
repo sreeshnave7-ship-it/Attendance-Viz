@@ -4,6 +4,8 @@ uniform float time, radius, turbulence, spin, push, stacked;
 uniform vec3 grade;
 uniform sampler2D noiseMap;
 
+// Compact the projected disk just outside its last lensed turn.
+const float diskEnd=2.65;
 // The disk normal in view space is (0, cos i, sin i).
 const vec2 tilt=vec2(.990268,.139173); // 82 degrees
 float bell(float x){return exp(-x*x);}
@@ -93,7 +95,7 @@ vec3 emission(vec2 dir,float r,float footprint){
 // Interpolate u at the exact angular crossings, never sample a step endpoint.
 vec2 traceDisk(vec2 dir,float impact){
   vec2 hits=vec2(7.);
-  if(impact>7.6 || (impact<=1. && (dir.y>=0. || impact<.13)))return hits;
+  if(impact>diskEnd || (impact<=1. && (dir.y>=0. || impact<.13)))return hits;
   float first=atan(tilt.y,-tilt.x*dir.y);
   float k=.577350269/impact;
   const float stepAngle=6.30/float(STEPS);
@@ -139,8 +141,11 @@ void main(){
   // removes the moiré that otherwise shimmers along the foreshortened arcs.
   vec2 footprint=fwidth(hits);
   vec2 planeDir=normalize(vec2(direction.x*tilt.y,-direction.y)+vec2(1.e-6));
-  if(hits.x>1.16 && hits.x<6.8)col+=emission(planeDir,hits.x,footprint.x);
-  if(hits.y>1.16 && hits.y<6.8)col+=.53*emission(-planeDir,hits.y,footprint.y);
+  // Apply the same falloff to both arcs and the plane glow, leaving the
+  // background nebula and the photon ring untouched.
+  float spiral=1.-smoothstep(1.65,diskEnd,b);
+  if(hits.x>1.16 && hits.x<6.8)col+=spiral*emission(planeDir,hits.x,footprint.x);
+  if(hits.y>1.16 && hits.y<6.8)col+=spiral*.53*emission(-planeDir,hits.y,footprint.y);
   float beam=1.-.43*d.x/max(r,px);
   float width=max(.76,radius*resolution.y*.005);
   vec3 glow=mix(vec3(1.,.48,.17),vec3(1.,.79,.48),smoothstep(.66,1.46,beam));
@@ -148,7 +153,7 @@ void main(){
         1.29*bell((rim-.8)/width)+.32*bell((rim-1.75*width)/(width*1.35)));
   // A diffuse halo along the disk plane, tapered before the shadow.
   float plane=bell(d.y/(.19*radius+.041*abs(d.x)));
-  col+=vec3(1.,.406,.12)*.31*plane*beam*smoothstep(.86,1.4,b)*exp(-.44*b);
+  col+=vec3(1.,.406,.12)*.31*spiral*plane*beam*smoothstep(.86,1.4,b)*exp(-.44*b);
   col=1.-exp(-col*1.18);
   col=pow(max(col,0.),vec3(.79));
   col+=(texture2D(noiseMap,gl_FragCoord.xy/256.).r-.5)*.009*smoothstep(.0,.1,col.r);

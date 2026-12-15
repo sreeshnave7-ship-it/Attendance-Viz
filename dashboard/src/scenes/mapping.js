@@ -10,7 +10,15 @@ export function sceneParams(model = {}) {
   const ratio = remaining == null ? null : remaining <= 0 ? (needed > 0 ? 1 : 0) : clamp(needed / remaining);
   const skips = Math.max(0, Number(m.bunksLeft ?? m.skips ?? 3));
   switch (state) {
-    case 'safe': return { shipDistance: lerp(8, 12, clamp((skips - 3) / 20)), gradeColor: [0.12, 0.72, 0.58], turbulence: 0.28, diskSpeed: 0.55, timeScale: 1 };
+    case 'safe': {
+      // Normalize the unrounded surplus against the available headroom.
+      // The linear part keeps every class distinct. The curve gives the
+      // last few percentage points more room on screen.
+      const threshold = m.threshold ?? .75;
+      const margin = clamp(((m.pct ?? threshold) - threshold) / (1 - threshold));
+      const zoom = .18 * margin + .82 * margin ** 6;
+      return { shipDistance: lerp(8, 12, zoom), gradeColor: [0.12, 0.72, 0.58], turbulence: 0.28, diskSpeed: 0.55, timeScale: 1 };
+    }
     case 'borderline': return { shipDistance: lerp(5, 7, clamp(skips / 2)), gradeColor: [1, 0.58, 0.18], turbulence: 0.46, diskSpeed: 0.7, timeScale: 1 };
     case 'cooked': return { shipDistance: ratio == null ? 3.5 : lerp(4.5, 2.5, ratio), gradeColor: [1, 0.24, 0.16], turbulence: 0.75, diskSpeed: 0.9, timeScale: 1 };
     case 'doomed': { const depth = remaining == null ? 0.5 : clamp((needed - remaining) / Math.max(needed, 1)); return { shipDistance: lerp(2, 1.2, depth), gradeColor: [0.69, 0.06, 0.24], turbulence: 0.92, diskSpeed: 0.7, timeScale: 0.35 }; }
@@ -40,8 +48,11 @@ export const signalWords = {
 // of Now even when attendance is already at an extreme.
 export function flightPosition(distance, simulation = 0, range = 30) {
   const inside = distance < 2.5;
-  const rest = inside ? lerp(.882,.945,clamp((2-distance)/.8))
-    : lerp(.19,.49,clamp((12-distance)/9.5));
+  // Keep the safe range wide enough to see changes even at high attendance.
+  let rest;
+  if (inside) rest = lerp(.882, .945, clamp((2-distance)/.8));
+  else if (distance >= 8) rest = lerp(.16, .416, clamp((12-distance)/4));
+  else rest = lerp(.416, .52, clamp((8-distance)/5.5));
   const limit = simulation < 0 ? (inside ? .84 : 0) : (inside ? 1 : .68);
   const amount = Math.abs(simulation)/Math.max(1,range);
   // Keep the first steps noticeable and reserve a short tail for the

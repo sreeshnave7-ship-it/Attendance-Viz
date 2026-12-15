@@ -38,3 +38,9 @@ Manual-entry, shareable attendance dashboard with one spacecraft and black hole.
 - [x] Show orange Recovery possible at equality. Red Past the horizon requires strictly more classes needed than remain.
 - Chrome verified the cutoff on a demo=doomed URL with 75 attended of 158, a semester total of 432 and a 75% threshold. Skipping 25 gives 249 needed of 249 remaining. Skipping 26 gives 252 needed of 248 remaining.
 - 18 tests and production build passed. Local motion capture in dashboard/shots/final-flight.webp.
+
+## High attendance and disk taper
+- [x] Use the unrounded counted attendance rate and the selected threshold for safe flight distance. Give the last few percentage points more screen space and reserve the furthest resting position for perfect attendance.
+- [x] Fade the projected gas disk and its halo just past the lensed spiral. Preserve the rim and background nebula.
+- Chrome verified 400/420 to 420/420 at 75% with 430 total. The ship moved from 262 to 301 px from centre at 1440×900 and from 133 to 153 px at 390×844 with reduced motion. Both stayed All clear. Local screenshots are in dashboard/shots/orbit-*.png.
+- Regression tests check every attendance increment in that range, the editable threshold and counted credits.

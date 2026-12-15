@@ -4,7 +4,7 @@ import { sceneParams, flightPosition, projection, beacon, signalColors, flightSi
 import { createShip } from './ship.js';
 
 const previews = {
-  safe: {state:'safe', skips:24}, borderline: {state:'borderline', skips:1},
+  safe: {state:'safe', pct:.98, threshold:.75}, borderline: {state:'borderline', skips:1},
   cooked: {state:'cooked', needed:174, remaining:272},
   doomed: {state:'doomed', needed:174, remaining:12}
 };
