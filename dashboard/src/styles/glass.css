@@ -1,0 +1,93 @@
+/* Shared glass finish. Each surface blurs the live scene directly behind it. */
+.glass.glass {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(135deg, rgba(255,255,255,.10), rgba(255,255,255,.03) 45%, rgba(255,255,255,.06)), rgba(8,7,16,.34);
+  -webkit-backdrop-filter: blur(var(--glass-blur,18px)) saturate(150%) brightness(1.05);
+  backdrop-filter: blur(var(--glass-blur,18px)) saturate(150%) brightness(1.05);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 22px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.04), 0 30px 80px rgba(0,0,0,.45);
+  clip-path: none;
+}
+.glass.glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(255,255,255,.5), transparent 55%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+.glass.glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: .03;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.glass h2 { text-shadow: 0 1px 12px rgba(0,0,0,.35); }
+.glass .field input {
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 12px;
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.16);
+}
+.glass .field input:focus {
+  border-color: var(--status, #8b5cf6);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.16), 0 0 0 2px var(--status, #8b5cf6);
+}
+.glass .field small { color: rgba(234,242,255,.82); text-shadow: 0 1px 8px #000; }
+.glass .primary-button {
+  border: 1px solid rgba(220,200,255,.36);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(192,132,252,.7), rgba(124,58,237,.62));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 8px 24px rgba(72,30,130,.25);
+}
+.glass .primary-button:hover { background: linear-gradient(135deg, rgba(210,169,255,.8), rgba(139,92,246,.75)); }
+.glass .cancel { background: transparent; }
+:root[data-quality="low"] { --glass-blur: 8px; }
+body:has(.input-modal[open]) { overflow: hidden; }
+.input-modal::backdrop { background: rgba(0,0,0,.12); }
+dialog.glass.input-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  color: #f2f0fa;
+  width: min(532px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: clamp(18px, 3vw, 30px);
+  overflow: auto;
+  color-scheme: dark;
+}
+.input-modal[open] { animation: glass-enter 280ms ease; }
+.input-modal .field { min-width: 0; }
+.input-modal .field input { font-size: 16px; padding: 11px; }
+.input-modal .field input::placeholder { color: #ded9ec; }
+.input-modal .field label { font-size: 12px; font-weight: 600; color: white; }
+.input-modal .field small { font-size: 11px; }
+.input-modal .panel-intro,.input-modal .panel-index span,.input-modal .privacy,
+.input-modal .counted,.input-modal .cancel { color: #ebe9ff; }
+.input-modal .privacy { margin-bottom: 0; text-align: center; }
+.input-modal .cancel { padding: 6px 0; }
+@keyframes glass-enter {
+  from { opacity: 0; transform: scale(.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .input-modal[open] { animation: none; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass.glass { background: rgba(14,12,24,.9); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass.glass { background: rgba(14,12,24,.9); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

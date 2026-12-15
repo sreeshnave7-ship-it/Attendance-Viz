@@ -1,20 +1,28 @@
 # STATE
 
-## Milestones
-- [ ] M1 foundation: scaffold, data layer + tests, HUD, settings, shots script (branch `m1-foundation`)
-- [ ] M2 background: living shader, weather layer, quality tiers, reduced motion (`m2-background`)
-- [ ] M3 system view: black hole, lensing, planets and orbits, hover/scope (`m3-system`)
-- [ ] M4 what-if: signed slider, reactor core, live wiring (`m4-whatif`)
-- [ ] M5 tanks view + cinematic view transitions (`m5-tanks`)
-- [ ] M6 sky view: constellation ring + time scrubber (`m6-sky`)
-- [ ] M7 polish: intro, glass refraction, tilt/parallax, sound, haptics (`m7-polish`)
-- [ ] M8 package as extension page (`m8-extension`)
+## Current direction
+Manual-entry, shareable attendance dashboard with one spacecraft and black hole. See `docs/PRODUCT_PLAN.md`. This supersedes the extension and course-based milestone plan.
 
-## Done already
-- `extension/` v0.2: captures the portal's attendance data into extension storage (verified against the portal: 75/158 = 47.47%).
+## Progress
+- [x] Manual input, local persistence, calculation and simulation model.
+- [x] Editorial dashboard, flight-data panel, responsive layout, and WebGL scene with fallback.
+- [x] Validate visual presentation in browsers and refine the ship, black hole, and motion.
+- [ ] Complete accessibility, device performance, and deployment checks.
 
 ## Decisions
-(none yet)
+- Default semester total is 430; threshold is 75%. Both are editable.
+- Remaining classes and the event-horizon verdict are estimates based on the entered semester total.
+- Existing extension files are retained but are not part of the new product flow.
 
 ## Known issues
-(none yet)
+- The linked Sketchfab Ranger is marked non-downloadable. The active craft is an original procedural shuttle.
+
+## M3b ship and signal
+- Added procedural 3D ship, signal timing, responsive signal frame, and ruler controls.
+- Chrome for Testing is available for local screenshot checks. Hardware GPU performance is unmeasured.
+
+## Fluid flight
+- [x] Interpolate curved rays at the disk plane, filter fine detail and animate orbiting gas.
+- [x] Launch from the input dialog with foreground banking, camera motion and layered parallax. Signed simulation changes steer the craft even within one state.
+- [x] Reviewed WebGL screenshots in Chrome for Testing on desktop and at 390px. Checked keyboard and button submission, slider travel, reset and edit/cancel. Reduced motion skips the camera flight.
+- The preview query selects a visual state only. Entered data still controls attendance totals.
